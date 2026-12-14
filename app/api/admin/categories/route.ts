@@ -7,6 +7,11 @@ const clean = (v: unknown) => {
   return s === "" ? null : s;
 };
 
+const cleanPos = (v: unknown) => {
+  const s = String(v ?? "center").trim();
+  return s === "top" || s === "bottom" || s === "center" ? s : "center";
+};
+
 export async function GET() {
   const denied = await adminGuard();
   if (denied) return denied;
@@ -17,7 +22,7 @@ export async function GET() {
       orderBy: { name: "asc" },
     });
     return NextResponse.json(categories);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Failed to fetch categories" }, { status: 500 });
   }
 }
@@ -37,15 +42,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Category already exists" }, { status: 409 });
     }
     const category = await prisma.category.create({
-      data: { name, description: clean(body.description), image: clean(body.image) },
+      data: {
+        name,
+        nameAr: clean(body.nameAr),
+        description: clean(body.description),
+        descriptionAr: clean(body.descriptionAr),
+        image: clean(body.image),
+        imagePosition: cleanPos(body.imagePosition),
+      },
     });
-    return NextResponse.json(category);
-  } catch (error) {
+    return NextResponse.json(category, { status: 201 });
+  } catch {
     return NextResponse.json({ error: "Failed to create category" }, { status: 500 });
   }
 }
 
-// تعديل اسم قسم
 export async function PUT(req: Request) {
   const denied = await adminGuard();
   if (denied) return denied;
@@ -65,18 +76,19 @@ export async function PUT(req: Request) {
       where: { id },
       data: {
         name,
-        // الحقول دي بتتغير بس لو اتبعتت (علشان تغيير الاسم لوحده ما يمسحش الصورة)
+        ...("nameAr" in body ? { nameAr: clean(body.nameAr) } : {}),
         ...("description" in body ? { description: clean(body.description) } : {}),
+        ...("descriptionAr" in body ? { descriptionAr: clean(body.descriptionAr) } : {}),
         ...("image" in body ? { image: clean(body.image) } : {}),
+        ...("imagePosition" in body ? { imagePosition: cleanPos(body.imagePosition) } : {}),
       },
     });
     return NextResponse.json(category);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Failed to update category" }, { status: 500 });
   }
 }
 
-// حذف قسم (ممنوع لو فيه منتجات جواه)
 export async function DELETE(req: Request) {
   const denied = await adminGuard();
   if (denied) return denied;
@@ -95,7 +107,7 @@ export async function DELETE(req: Request) {
     }
     await prisma.category.delete({ where: { id } });
     return NextResponse.json({ message: "Category deleted" });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Failed to delete category" }, { status: 500 });
   }
 }

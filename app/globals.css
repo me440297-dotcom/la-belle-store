@@ -1,33 +1,100 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-black: #0c0c0c;
+  --color-brand-white: #ffffff;
+  --color-brand-ivory: #faf7f2;
+  --color-brand-beige-light: #f5f0ec;
+  --color-brand-beige-dark: #e5dcd3;
+  --color-brand-rose: #f4c2c2;
+  --color-brand-gold: #c6a87c;
+
+  --font-sans: var(--font-sans), var(--font-arabic), system-ui, sans-serif;
+  --font-serif: var(--font-serif), var(--font-arabic-serif), Georgia, serif;
+  --font-script: var(--font-script), var(--font-arabic-serif), cursive;
+  --font-arabic: var(--font-arabic), system-ui, sans-serif;
+}
+
 @layer base {
   :root {
     --background: #ffffff;
-    --foreground: #000000;
+    --foreground: #0c0c0c;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-family: var(--font-sans), sans-serif;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  html[dir="rtl"] body {
+    font-family: var(--font-arabic), var(--font-sans);
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-serif), serif;
+    font-family: var(--font-serif);
+  }
+
+  html[dir="rtl"] h1,
+  html[dir="rtl"] h2,
+  html[dir="rtl"] h3,
+  html[dir="rtl"] h4,
+  html[dir="rtl"] h5,
+  html[dir="rtl"] h6 {
+    font-family: var(--font-arabic-serif), var(--font-arabic), serif;
   }
 }
 
-/* تنسيقات إضافية للتمرير (Scrollbar) */
+/* Editorial Luxury Animations */
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marquee-rtl {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 32s linear infinite;
+}
+
+html[dir="rtl"] .animate-marquee {
+  animation: marquee-rtl 32s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: #f5f0ec;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 4px;
+  background: #c6a87c;
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #a8a8a8;
+  background: #9f8256;
 }

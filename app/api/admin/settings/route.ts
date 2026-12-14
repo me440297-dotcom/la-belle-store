@@ -1,13 +1,28 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { adminGuard } from "@/app/lib/admin";
+import {
+  DEFAULT_ABOUT_AR,
+  DEFAULT_ABOUT_EN,
+  DEFAULT_SETTINGS,
+} from "@/app/lib/settings";
 
-const clean = (v: unknown) => {
+const cleanNullable = (v: unknown): string | null => {
   const s = String(v ?? "").trim();
   return s === "" ? null : s;
 };
 
-// جلب الإعدادات
+const cleanPos = (v: unknown): string => {
+  const s = String(v ?? "center").trim();
+  return s === "top" || s === "bottom" || s === "center" ? s : "center";
+};
+
+const clampInt = (v: unknown, min: number, max: number, fallback: number): number => {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+};
+
 export async function GET() {
   const denied = await adminGuard();
   if (denied) return denied;
@@ -15,15 +30,27 @@ export async function GET() {
   try {
     let settings = await prisma.siteSettings.findFirst();
     if (!settings) {
-      settings = await prisma.siteSettings.create({ data: {} });
+      settings = await prisma.siteSettings.create({
+        data: {
+          brandName: DEFAULT_SETTINGS.brandName,
+          brandNameAr: DEFAULT_SETTINGS.brandNameAr,
+          brandTagline: DEFAULT_SETTINGS.brandTagline,
+          brandTaglineAr: DEFAULT_SETTINGS.brandTaglineAr,
+          heroImage: DEFAULT_SETTINGS.heroImage,
+          welcomeImage: DEFAULT_SETTINGS.welcomeImage,
+          aboutImage: DEFAULT_SETTINGS.aboutImage,
+          aboutContent: DEFAULT_ABOUT_EN,
+          aboutContentAr: DEFAULT_ABOUT_AR,
+        },
+      });
     }
     return NextResponse.json(settings);
   } catch (error) {
+    console.error("Admin settings GET error:", error);
     return NextResponse.json({ error: "Failed to fetch settings" }, { status: 500 });
   }
 }
 
-// حفظ الإعدادات
 export async function PUT(req: Request) {
   const denied = await adminGuard();
   if (denied) return denied;
@@ -39,22 +66,60 @@ export async function PUT(req: Request) {
     }
 
     const data = {
+      brandName: String(body.brandName ?? "").trim() || DEFAULT_SETTINGS.brandName,
+      brandNameAr: String(body.brandNameAr ?? "").trim() || DEFAULT_SETTINGS.brandNameAr,
+      brandTagline: String(body.brandTagline ?? "").trim() || DEFAULT_SETTINGS.brandTagline,
+      brandTaglineAr: String(body.brandTaglineAr ?? "").trim() || DEFAULT_SETTINGS.brandTaglineAr,
       whatsappNumber,
-      facebookUrl: clean(body.facebookUrl),
-      instagramUrl: clean(body.instagramUrl),
-      contactEmail: clean(body.contactEmail),
-      heroTag: String(body.heroTag ?? "").trim(),
-      heroTitle: String(body.heroTitle ?? "").trim() || "Layered Style",
-      heroSubtitle: String(body.heroSubtitle ?? "").trim() || "Effortless Elegance",
-      heroDescription: String(body.heroDescription ?? "").trim(),
-      heroButtonText: String(body.heroButtonText ?? "").trim() || "Shop Now",
-      heroImage: clean(body.heroImage),
+      facebookUrl: cleanNullable(body.facebookUrl),
+      instagramUrl: cleanNullable(body.instagramUrl),
+      contactEmail: cleanNullable(body.contactEmail),
       topBarText: String(body.topBarText ?? "").trim(),
-      welcomeTitle: String(body.welcomeTitle ?? "").trim() || "Discover a world of elegance and beauty",
+      topBarTextAr: String(body.topBarTextAr ?? "").trim(),
+      heroTag: String(body.heroTag ?? "").trim(),
+      heroTagAr: String(body.heroTagAr ?? "").trim(),
+      heroTitle: String(body.heroTitle ?? "").trim() || DEFAULT_SETTINGS.heroTitle,
+      heroTitleAr: String(body.heroTitleAr ?? "").trim() || DEFAULT_SETTINGS.heroTitleAr,
+      heroSubtitle: String(body.heroSubtitle ?? "").trim(),
+      heroSubtitleAr: String(body.heroSubtitleAr ?? "").trim(),
+      heroDescription: String(body.heroDescription ?? "").trim(),
+      heroDescriptionAr: String(body.heroDescriptionAr ?? "").trim(),
+      heroButtonText: String(body.heroButtonText ?? "").trim() || DEFAULT_SETTINGS.heroButtonText,
+      heroButtonTextAr: String(body.heroButtonTextAr ?? "").trim() || DEFAULT_SETTINGS.heroButtonTextAr,
+      heroImage: cleanNullable(body.heroImage),
+      heroImagePosition: cleanPos(body.heroImagePosition),
+      welcomeTitle: String(body.welcomeTitle ?? "").trim() || DEFAULT_SETTINGS.welcomeTitle,
+      welcomeTitleAr: String(body.welcomeTitleAr ?? "").trim() || DEFAULT_SETTINGS.welcomeTitleAr,
       welcomeSubtitle: String(body.welcomeSubtitle ?? "").trim(),
-      welcomeButtonText: String(body.welcomeButtonText ?? "").trim() || "Explore Now",
-      welcomeImage: clean(body.welcomeImage),
-      sizeChart: clean(body.sizeChart),
+      welcomeSubtitleAr: String(body.welcomeSubtitleAr ?? "").trim(),
+      welcomeButtonText: String(body.welcomeButtonText ?? "").trim() || DEFAULT_SETTINGS.welcomeButtonText,
+      welcomeButtonTextAr: String(body.welcomeButtonTextAr ?? "").trim() || DEFAULT_SETTINGS.welcomeButtonTextAr,
+      welcomeImage: cleanNullable(body.welcomeImage),
+      welcomeImagePosition: cleanPos(body.welcomeImagePosition),
+      aboutEnabled: typeof body.aboutEnabled === "boolean" ? body.aboutEnabled : true,
+      aboutTitle: String(body.aboutTitle ?? "").trim(),
+      aboutTitleAr: String(body.aboutTitleAr ?? "").trim(),
+      aboutContent: String(body.aboutContent ?? "").trim(),
+      aboutContentAr: String(body.aboutContentAr ?? "").trim(),
+      aboutImage: String(body.aboutImage ?? "").trim(),
+      aboutImagePosition: cleanPos(body.aboutImagePosition),
+      sizeChart: cleanNullable(body.sizeChart),
+      conciergeEnabled: typeof body.conciergeEnabled === "boolean" ? body.conciergeEnabled : true,
+      conciergeTitle: String(body.conciergeTitle ?? "").trim() || DEFAULT_SETTINGS.conciergeTitle,
+      conciergeTitleAr: String(body.conciergeTitleAr ?? "").trim() || DEFAULT_SETTINGS.conciergeTitleAr,
+      conciergeSubtitle: String(body.conciergeSubtitle ?? "").trim() || DEFAULT_SETTINGS.conciergeSubtitle,
+      conciergeSubtitleAr: String(body.conciergeSubtitleAr ?? "").trim() || DEFAULT_SETTINGS.conciergeSubtitleAr,
+      conciergeButtonLabel: String(body.conciergeButtonLabel ?? "").trim() || DEFAULT_SETTINGS.conciergeButtonLabel,
+      conciergeButtonLabelAr: String(body.conciergeButtonLabelAr ?? "").trim() || DEFAULT_SETTINGS.conciergeButtonLabelAr,
+      conciergeDefaultHeight: clampInt(body.conciergeDefaultHeight, 135, 205, 165),
+      conciergeDefaultWeight: clampInt(body.conciergeDefaultWeight, 35, 160, 60),
+      conciergeMaxResults: clampInt(body.conciergeMaxResults, 2, 8, 4),
+      conciergeFeaturedBoost: clampInt(body.conciergeFeaturedBoost, 0, 50, 15),
+      conciergeOccasionsJson: cleanNullable(body.conciergeOccasionsJson),
+      techBannerEnabled: typeof body.techBannerEnabled === "boolean" ? body.techBannerEnabled : true,
+      marqueeEnabled: typeof body.marqueeEnabled === "boolean" ? body.marqueeEnabled : true,
+      fitFinderEnabled: typeof body.fitFinderEnabled === "boolean" ? body.fitFinderEnabled : true,
+      cmsOverrides: cleanNullable(body.cmsOverrides),
     };
 
     const existing = await prisma.siteSettings.findFirst();
@@ -64,7 +129,7 @@ export async function PUT(req: Request) {
 
     return NextResponse.json(saved);
   } catch (error) {
-    console.error(error);
+    console.error("Admin settings PUT error:", error);
     return NextResponse.json({ error: "Failed to update settings" }, { status: 500 });
   }
 }

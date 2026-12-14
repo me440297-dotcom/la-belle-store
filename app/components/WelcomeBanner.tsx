@@ -1,40 +1,45 @@
 import Link from "next/link";
-import { getSettings } from "@/app/lib/settings";
+import { DEFAULT_WELCOME_IMAGE, getSettings } from "@/app/lib/settings";
+import { getServerLocale } from "@/app/lib/locale-server";
+import { pickLocalized } from "@/app/lib/i18n";
+import SmartImage from "@/app/components/SmartImage";
 
-const DEFAULT_IMAGE =
-  "https://images.unsplash.com/photo-1618220179428-22790b461013?q=80&w=2070&auto=format&fit=crop";
-
-// Server component: الصورة والنصوص بتتغير من الأدمن
 export default async function WelcomeBanner() {
-  const s = await getSettings();
+  const [s, locale] = await Promise.all([getSettings(), getServerLocale()]);
+
+  const title = pickLocalized(locale, s.welcomeTitle, s.welcomeTitleAr);
+  const subtitle = pickLocalized(locale, s.welcomeSubtitle, s.welcomeSubtitleAr);
+  const btnText = pickLocalized(locale, s.welcomeButtonText, s.welcomeButtonTextAr);
 
   return (
-    <section className="relative w-full py-24 md:py-32 flex items-center justify-center overflow-hidden">
-      {/* الصورة الخلفية */}
+    <section className="relative w-full py-24 md:py-36 flex items-center justify-center overflow-hidden bg-brand-ivory">
       <div className="absolute inset-0 z-0">
-        <img
-          src={s.welcomeImage || DEFAULT_IMAGE}
-          alt={s.welcomeTitle}
-          className="w-full h-full object-cover object-center"
+        <SmartImage
+          src={s.welcomeImage || DEFAULT_WELCOME_IMAGE}
+          alt={title}
+          focalPoint={s.welcomeImagePosition || "center"}
+          fitMode="cover"
+          fallbackSrc={DEFAULT_WELCOME_IMAGE}
+          containerClassName="w-full h-full"
         />
-        {/* طبقة بينك شفافة عشان تدي لون البراند */}
-        <div className="absolute inset-0 bg-[#F8BBD0]/60 mix-blend-multiply"></div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/30 to-black/35" />
       </div>
 
-      {/* المحتوى النصي */}
       <div className="container mx-auto px-4 relative z-10 text-center">
-        <div className="max-w-2xl mx-auto text-black">
-          <h2 className="text-4xl md:text-6xl font-serif mb-4 font-bold tracking-wide drop-shadow-md">{s.welcomeTitle}</h2>
-
-          {s.welcomeSubtitle && (
-            <p className="text-xl md:text-3xl font-sans font-semibold mb-8 drop-shadow-sm">{s.welcomeSubtitle}</p>
+        <div className="max-w-2xl mx-auto text-white bg-black/25 backdrop-blur-md border border-white/25 rounded-2xl p-8 md:p-12 shadow-2xl">
+          {subtitle && (
+            <p className="text-xs md:text-sm uppercase tracking-[0.28em] text-brand-rose mb-3 font-semibold">
+              {subtitle}
+            </p>
           )}
-
+          <h2 className="text-3xl md:text-5xl font-serif mb-6 font-bold tracking-wide leading-tight">
+            {title}
+          </h2>
           <Link
             href="/shop"
-            className="inline-block bg-black text-white px-10 py-4 text-sm font-bold tracking-widest uppercase hover:bg-gray-800 transition-colors shadow-lg"
+            className="inline-block bg-white text-brand-black px-10 py-4 text-xs font-bold tracking-[0.2em] uppercase hover:bg-brand-ivory transition-colors shadow-lg"
           >
-            {s.welcomeButtonText}
+            {btnText}
           </Link>
         </div>
       </div>

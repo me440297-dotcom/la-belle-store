@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { signIn, signOut, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useLanguage } from "@/app/components/LanguageProvider";
 
 export default function LoginPage() {
+  const { data: session } = useSession();
+  const { t } = useLanguage();
   const [isLogin, setIsLogin] = useState(true);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -14,10 +17,46 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const router = useRouter();
 
+  if (session?.user) {
+    const isAdmin = (session.user as { role?: string }).role === "ADMIN";
+    return (
+      <div className="min-h-[75vh] flex items-center justify-center bg-brand-ivory px-4 py-12">
+        <div className="bg-white p-8 md:p-10 rounded-xl shadow-sm w-full max-w-md border border-gray-100 text-center space-y-5">
+          <h1 className="text-3xl font-serif">{t.auth.signedInAs}</h1>
+          <p className="font-semibold text-lg">{session.user.name || session.user.email}</p>
+          <p className="text-xs text-gray-500">{session.user.email}</p>
+
+          <div className="space-y-3 pt-2">
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="block w-full bg-black text-white py-3 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-gray-800"
+              >
+                {t.nav.admin}
+              </Link>
+            )}
+            <Link
+              href="/shop"
+              className="block w-full border border-gray-300 py-3 rounded-lg text-xs font-bold uppercase tracking-widest hover:border-black"
+            >
+              {t.nav.shop}
+            </Link>
+            <button
+              type="button"
+              onClick={() => signOut({ callbackUrl: "/" })}
+              className="w-full text-red-600 text-xs font-semibold py-2 hover:underline"
+            >
+              {t.auth.signOut}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-
     setBusy(true);
 
     if (!isLogin) {
@@ -40,7 +79,6 @@ export default function LoginPage() {
       }
     }
 
-    // تسجيل الدخول باستخدام NextAuth
     const res = await signIn("credentials", {
       redirect: false,
       email,
@@ -52,89 +90,89 @@ export default function LoginPage() {
     if (res?.error) {
       setError("Invalid email or password");
     } else {
-      router.push("/"); // لو نجح، يرجع للصفحة الرئيسية
+      router.push("/");
       router.refresh();
     }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center bg-gray-50 px-4 py-12">
-      <div className="bg-white p-8 md:p-12 rounded-lg shadow-sm w-full max-w-md border border-gray-100">
-        
+    <div className="min-h-[80vh] flex items-center justify-center bg-brand-ivory px-4 py-12">
+      <div className="bg-white p-8 md:p-12 rounded-xl shadow-sm w-full max-w-md border border-gray-100">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-serif mb-2">
-            {isLogin ? "Welcome Back" : "Create Account"}
+            {isLogin ? t.auth.welcomeBack : t.auth.createAccount}
           </h1>
           <p className="text-sm text-gray-500">
-            {isLogin ? "Enter your details to sign in." : "Join us to enjoy a personalized experience."}
+            {isLogin ? t.auth.signInSub : t.auth.registerSub}
           </p>
         </div>
 
         {error && (
-          <div className="bg-red-50 text-red-500 p-3 rounded mb-4 text-sm text-center">
-            {error}
-          </div>
+          <div className="bg-red-50 text-red-500 p-3 rounded-lg mb-4 text-sm text-center">{error}</div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {!isLogin && (
             <div>
-              <label className="block text-sm font-medium mb-1 text-gray-700">Full name</label>
+              <label className="block text-sm font-medium mb-1 text-gray-700">{t.auth.fullName}</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full border border-gray-300 p-3 text-sm focus:outline-none focus:border-black transition-colors"
-                placeholder="Your name"
+                className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-black transition-colors"
                 required
               />
             </div>
           )}
           <div>
-            <label className="block text-sm font-medium mb-1 text-gray-700">Email</label>
-            <input 
-              type="email" 
+            <label className="block text-sm font-medium mb-1 text-gray-700">{t.auth.email}</label>
+            <input
+              type="email"
+              dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-gray-300 p-3 text-sm focus:outline-none focus:border-black transition-colors" 
-              placeholder="you@example.com" 
-              required 
+              className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-black transition-colors"
+              placeholder="you@example.com"
+              required
             />
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium mb-1 text-gray-700">Password</label>
-            <input 
-              type="password" 
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-gray-300 p-3 text-sm focus:outline-none focus:border-black transition-colors" 
-              placeholder="••••••••" 
-              required 
-              minLength={isLogin ? undefined : 8}
-            />
-            {!isLogin && <p className="text-xs text-gray-400 mt-1">At least 8 characters</p>}
           </div>
 
-          <button 
-            type="submit" 
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">{t.auth.password}</label>
+            <input
+              type="password"
+              dir="ltr"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-black transition-colors"
+              placeholder="••••••••"
+              required
+              minLength={isLogin ? undefined : 8}
+            />
+            {!isLogin && <p className="text-xs text-gray-400 mt-1">{t.auth.minPass}</p>}
+          </div>
+
+          <button
+            type="submit"
             disabled={busy}
-            className="w-full bg-[#000000] text-white py-4 font-semibold text-sm uppercase tracking-widest hover:bg-gray-800 transition-colors mt-2 disabled:opacity-60"
+            className="w-full bg-black text-white py-4 rounded-lg font-semibold text-xs uppercase tracking-widest hover:bg-gray-800 transition-colors mt-2 disabled:opacity-60"
           >
-            {busy ? "Please wait..." : isLogin ? "Sign In" : "Create Account"}
+            {busy ? t.auth.pleaseWait : isLogin ? t.auth.signIn : t.auth.register}
           </button>
         </form>
 
         <div className="mt-6 text-center text-sm text-gray-600">
-          {isLogin ? "Don't have an account? " : "Already have an account? "}
-          <button 
-            onClick={() => { setIsLogin(!isLogin); setError(""); }} 
+          {isLogin ? t.auth.noAccount : t.auth.hasAccount}{" "}
+          <button
+            onClick={() => {
+              setIsLogin(!isLogin);
+              setError("");
+            }}
             className="font-semibold text-black underline hover:text-gray-700"
           >
-            {isLogin ? "Register" : "Sign In"}
+            {isLogin ? t.auth.register : t.auth.signIn}
           </button>
         </div>
-
       </div>
     </div>
   );

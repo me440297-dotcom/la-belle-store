@@ -7,7 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// 1. جدول المستخدمين (للأدمن والعملاء)
 model User {
   id        String    @id @default(cuid())
   name      String?
@@ -26,47 +25,52 @@ enum Role {
   CUSTOMER
 }
 
-// 2. جدول الأقسام (Tops, Dresses, etc.)
 model Category {
-  id          String    @id @default(cuid())
-  name        String
-  nameAr      String?
-  description String?
-  image       String?
-  products    Product[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id            String    @id @default(cuid())
+  name          String
+  nameAr        String?
+  description   String?
+  descriptionAr String?
+  image         String?
+  imagePosition String    @default("center")
+  products      Product[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 }
 
-// 3. جدول المنتجات
 model Product {
-  id          String      @id @default(cuid())
-  name        String
-  description String?
-  price       Float
-  oldPrice    Float?
-  categoryId  String
-  category    Category    @relation(fields: [categoryId], references: [id])
-  images      Image[]
-  variants    Variant[]
-  featured    Boolean     @default(false)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  reviews     Review[]
-  orderItems  OrderItem[] // ربط المنتج بالطلبات
+  id            String      @id @default(cuid())
+  name          String
+  nameAr        String?
+  description   String?
+  descriptionAr String?
+  material      String?
+  materialAr    String?
+  fitType       String      @default("REGULAR")
+  price         Float
+  oldPrice      Float?
+  categoryId    String
+  category      Category    @relation(fields: [categoryId], references: [id])
+  images        Image[]
+  variants      Variant[]
+  featured      Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  reviews       Review[]
+  orderItems    OrderItem[]
 }
 
-// 4. جدول الصور
 model Image {
-  id        String  @id @default(cuid())
-  url       String
-  color     String? // لو الصورة مربوطة بلون معين (لو فاضي تظهر مع كل الألوان)
-  position  Int     @default(0)
-  productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id         String  @id @default(cuid())
+  url        String
+  color      String?
+  position   Int     @default(0)
+  focalPoint String  @default("top")
+  fitMode    String  @default("cover")
+  productId  String
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 }
 
-// 5. جدول الألوان والمقاسات (Variants)
 model Variant {
   id        String  @id @default(cuid())
   color     String
@@ -85,35 +89,32 @@ enum OrderStatus {
   CANCELLED
 }
 
-// 6. جدول الطلبات (الرئيسي)
 model Order {
   id           String      @id @default(cuid())
   customerName String
   phone        String
   address      String?
   total        Float
-  status       OrderStatus @default(PENDING) // استخدمنا الـ enum بدل الـ String
-  userId       String? // لو العميل مسجل دخول
+  status       OrderStatus @default(PENDING)
+  userId       String?
   user         User?       @relation(fields: [userId], references: [id])
-  items        OrderItem[] // العلاقة الصح مع منتجات الطلب
+  items        OrderItem[]
   createdAt    DateTime    @default(now())
 }
 
-// 7. تفاصيل الطلب (المنتجات اللي جوه الطلب)
 model OrderItem {
   id        String  @id @default(cuid())
   orderId   String
   order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade) // ربط المنتج
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   quantity  Int
   price     Float
-  name      String? // اسم المنتج وقت الطلب (لو اتمسح المنتج بعدين يفضل ظاهر)
+  name      String?
   size      String?
   color     String?
 }
 
-// 8. جداول NextAuth
 model Account {
   id                String  @id @default(cuid())
   userId            String
@@ -148,28 +149,64 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
-// 9. جدول إعدادات الموقع
 model SiteSettings {
-  id             String  @id @default(cuid())
-  whatsappNumber String  @default("201227840123")
-  facebookUrl    String?
-  instagramUrl   String?
-  contactEmail   String?
-  heroTitle      String  @default("Layered Style")
-  heroSubtitle   String  @default("Effortless Elegance")
-  heroImage      String?
-  heroTag        String  @default("New Collection")
-  heroDescription String @default("Sweater + Shirt = Perfect Look")
-  heroButtonText String  @default("Shop Now")
-  topBarText     String  @default("New Products Every Day!")
-  welcomeTitle   String  @default("Discover a world of elegance and beauty")
-  welcomeSubtitle String @default("The latest fashion trends")
-  welcomeButtonText String @default("Explore Now")
-  welcomeImage   String?
-  sizeChart      String? // جدول المقاسات (نص: كل سطر صف، القيم بفاصلة)
+  id                   String  @id @default(cuid())
+  brandName            String  @default("La Béllé")
+  brandNameAr          String  @default("لابيل")
+  brandTagline         String  @default("Women's Fashion Boutique")
+  brandTaglineAr       String  @default("بوتيك أزياء نسائية راقية")
+  whatsappNumber       String  @default("201227840123")
+  facebookUrl          String?
+  instagramUrl         String?
+  contactEmail         String?
+  heroTitle            String  @default("Layered Style")
+  heroTitleAr          String  @default("أناقة متفردة")
+  heroSubtitle         String  @default("Effortless Elegance")
+  heroSubtitleAr       String  @default("فخامة بكل بساطة")
+  heroImage            String?
+  heroImagePosition    String  @default("center")
+  heroTag              String  @default("New Collection")
+  heroTagAr            String  @default("تشكيلة الموسم")
+  heroDescription      String  @default("Curated luxury silhouettes crafted for modern grace")
+  heroDescriptionAr    String  @default("تصاميم راقية صُممت لتبرز أنوثتك بأسلوب عصري متفرد")
+  heroButtonText       String  @default("Shop Now")
+  heroButtonTextAr     String  @default("تسوقي الآن")
+  topBarText           String  @default("New Arrivals Every Day • Smart AI Size Guide")
+  topBarTextAr         String  @default("إصدارات جديدة يومياً • دليل المقاسات الذكي")
+  welcomeTitle         String  @default("Discover a world of elegance and beauty")
+  welcomeTitleAr       String  @default("اكتشفي عالماً من الأناقة والجمال")
+  welcomeSubtitle      String  @default("The Atelier Collection")
+  welcomeSubtitleAr    String  @default("تشكيلة الأتيليه الراقية")
+  welcomeButtonText    String  @default("Explore Now")
+  welcomeButtonTextAr  String  @default("استكشفي التشكيلة")
+  welcomeImage         String?
+  welcomeImagePosition String  @default("center")
+  aboutEnabled         Boolean @default(true)
+  aboutTitle           String  @default("Our Story")
+  aboutTitleAr         String  @default("قصتنا")
+  aboutContent         String? @db.Text
+  aboutContentAr       String? @db.Text
+  aboutImage             String?
+  aboutImagePosition     String  @default("center")
+  sizeChart              String? @db.Text
+  conciergeEnabled       Boolean @default(true)
+  conciergeTitle         String  @default("AI Personal Stylist")
+  conciergeTitleAr       String  @default("مستشارة الأناقة الذكية")
+  conciergeSubtitle      String  @default("Intelligent curation tailored to your occasion & measurements")
+  conciergeSubtitleAr    String  @default("ترشيحات ذكية مخصصة لمناسبتك ومقاساتك الدقيقة")
+  conciergeButtonLabel   String  @default("AI Stylist")
+  conciergeButtonLabelAr String  @default("مستشارة الأناقة")
+  conciergeDefaultHeight Int     @default(165)
+  conciergeDefaultWeight Int     @default(60)
+  conciergeMaxResults    Int     @default(4)
+  conciergeFeaturedBoost Int     @default(15)
+  conciergeOccasionsJson String? @db.Text
+  techBannerEnabled      Boolean @default(true)
+  marqueeEnabled         Boolean @default(true)
+  fitFinderEnabled       Boolean @default(true)
+  cmsOverrides           String? @db.Text
 }
 
-// 10. جدول تقييمات المنتجات
 model Review {
   id        String   @id @default(cuid())
   productId String

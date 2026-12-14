@@ -9,7 +9,7 @@ export async function GET() {
       include: {
         category: true,
         images: { orderBy: { position: "asc" } },
-        variants: { select: { stock: true, color: true } },
+        variants: { select: { id: true, stock: true, color: true, colorHex: true, size: true } },
       },
       orderBy: { createdAt: "desc" },
     });

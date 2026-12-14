@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { orderCode } from "@/app/lib/orders";
+import { normalizeDigits } from "@/app/lib/i18n";
 
-// تتبع الطلب: لازم كود الطلب + رقم التليفون مع بعض
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const code = (searchParams.get("code") ?? "").trim().toLowerCase();
-  const phone = (searchParams.get("phone") ?? "").replace(/\s+/g, "");
+  const code = normalizeDigits(searchParams.get("code") ?? "").trim().toLowerCase();
+  const phone = normalizeDigits(searchParams.get("phone") ?? "").replace(/\s+/g, "");
 
   if (code.length < 6 || phone.length < 8) {
     return NextResponse.json({ error: "Order code and phone are required" }, { status: 400 });

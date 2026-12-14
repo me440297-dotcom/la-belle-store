@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 type Category = {
   id: string;
   name: string;
+  nameAr?: string | null;
   image?: string | null;
   _count: { products: number };
 };
@@ -22,9 +23,9 @@ export default function AdminCategoriesPage() {
 
   useEffect(() => {
     fetch("/api/admin/categories")
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
-        setCategories(data);
+        setCategories(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -38,13 +39,12 @@ export default function AdminCategoriesPage() {
   };
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-serif">Categories Management</h1>
-        {/* الزرار بقى Link */}
-        <Link 
-          href="/admin/categories/new" 
-          className="bg-black text-white px-4 py-2 flex items-center gap-2 rounded hover:bg-gray-800 transition"
+        <Link
+          href="/admin/categories/new"
+          className="bg-black text-white px-4 py-2.5 text-xs font-semibold uppercase tracking-wider flex items-center gap-2 rounded-lg hover:bg-gray-800 transition"
         >
           <Plus className="w-4 h-4" /> Add Category
         </Link>
@@ -53,18 +53,19 @@ export default function AdminCategoriesPage() {
       {loading ? (
         <p>Loading...</p>
       ) : (
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-gray-50 border-b">
+            <thead className="bg-gray-50 border-b text-xs uppercase tracking-wider text-gray-500">
               <tr>
-                <th className="p-4 font-semibold text-gray-600 text-sm">Name</th>
-                <th className="p-4 font-semibold text-gray-600 text-sm">Products Count</th>
-                <th className="p-4 font-semibold text-gray-600 text-sm text-right">Actions</th>
+                <th className="p-4">Name</th>
+                <th className="p-4">Arabic Name</th>
+                <th className="p-4">Products</th>
+                <th className="p-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="text-sm">
               {categories.map((category) => (
-                <tr key={category.id} className="border-b hover:bg-gray-50">
+                <tr key={category.id} className="border-b last:border-0 hover:bg-gray-50">
                   <td className="p-4 font-medium">
                     <div className="flex items-center gap-3">
                       {category.image ? (
@@ -75,10 +76,15 @@ export default function AdminCategoriesPage() {
                       {category.name}
                     </div>
                   </td>
+                  <td className="p-4 text-gray-600">{category.nameAr || "—"}</td>
                   <td className="p-4 text-gray-500">{category._count.products} Products</td>
-                  <td className="p-4 text-right space-x-2">
-                    <Link href={`/admin/categories/edit?id=${category.id}`} className="text-blue-500 hover:underline text-sm">Edit</Link>
-                    <button onClick={() => handleDelete(category)} className="text-red-500 hover:underline text-sm">Delete</button>
+                  <td className="p-4 text-right space-x-3">
+                    <Link href={`/admin/categories/edit?id=${category.id}`} className="text-blue-600 hover:underline">
+                      Edit
+                    </Link>
+                    <button onClick={() => handleDelete(category)} className="text-red-500 hover:underline">
+                      Delete
+                    </button>
                   </td>
                 </tr>
               ))}

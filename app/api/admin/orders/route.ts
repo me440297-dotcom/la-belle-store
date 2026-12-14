@@ -19,7 +19,6 @@ export async function GET() {
   }
 }
 
-// تغيير حالة الطلب
 export async function PATCH(req: Request) {
   const denied = await adminGuard();
   if (denied) return denied;
@@ -38,7 +37,6 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    // لو الطلب اتلغى نرجّع المخزون، ولو رجع من الإلغاء نخصمه تاني
     const wasCancelled = current.status === "CANCELLED";
     const willCancel = status === "CANCELLED";
 
@@ -72,8 +70,8 @@ export async function PATCH(req: Request) {
     });
 
     return NextResponse.json(updated);
-  } catch (error: any) {
-    if (error?.message === "STOCK") {
+  } catch (error: unknown) {
+    if (error instanceof Error && error.message === "STOCK") {
       return NextResponse.json(
         { error: "Not enough stock to re-activate this cancelled order" },
         { status: 409 }
@@ -81,5 +79,65 @@ export async function PATCH(req: Request) {
     }
     console.error(error);
     return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
+  }
+}
+
+/**
+ * Deletes a single order (?id=...) or multiple orders ({ ids: [...] }).
+ * Optionally restores stock for active (non-cancelled, non-delivered) orders.
+ */
+export async function DELETE(req: Request) {
+  const denied = await adminGuard();
+  if (denied) return denied;
+
+  try {
+    const { searchParams } = new URL(req.url);
+    const singleId = searchParams.get("id");
+    const restoreStockParam = searchParams.get("restoreStock");
+
+    let ids: string[] = [];
+    let restoreStock = restoreStockParam === "true";
+
+    if (singleId) {
+      ids = [singleId];
+    } else {
+      const body = await req.json().catch(() => ({}));
+      if (Array.isArray(body?.ids)) {
+        ids = body.ids.map((x: unknown) => String(x)).filter(Boolean);
+      }
+      if (typeof body?.restoreStock === "boolean") {
+        restoreStock = body.restoreStock;
+      }
+    }
+
+    if (ids.length === 0) {
+      return NextResponse.json({ error: "Order ID(s) required" }, { status: 400 });
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      if (restoreStock) {
+        const orders = await tx.order.findMany({
+          where: { id: { in: ids } },
+          include: { items: true },
+        });
+        for (const order of orders) {
+          if (order.status === "CANCELLED" || order.status === "DELIVERED") continue;
+          for (const item of order.items) {
+            if (!item.size || !item.color) continue;
+            await tx.variant.updateMany({
+              where: { productId: item.productId, size: item.size, color: item.color },
+              data: { stock: { increment: item.quantity } },
+            });
+          }
+        }
+      }
+
+      return tx.order.deleteMany({ where: { id: { in: ids } } });
+    });
+
+    return NextResponse.json({ deletedCount: result.count });
+  } catch (error) {
+    console.error("Admin orders DELETE error:", error);
+    return NextResponse.json({ error: "Failed to delete orders" }, { status: 500 });
   }
 }

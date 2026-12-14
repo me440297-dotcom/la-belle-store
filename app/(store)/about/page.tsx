@@ -1,38 +1,73 @@
-import Image from "next/image";
+import Link from "next/link";
+import { getServerDictionary, getSettings } from "@/app/lib/settings";
+import { getServerLocale } from "@/app/lib/locale-server";
+import { pickLocalized } from "@/app/lib/i18n";
+import SmartImage from "@/app/components/SmartImage";
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const [settings, locale] = await Promise.all([getSettings(), getServerLocale()]);
+  const t = getServerDictionary(locale, settings);
+
+  if (!settings.aboutEnabled) {
+    return (
+      <div className="container mx-auto px-4 py-24 text-center max-w-md min-h-[60vh] flex flex-col justify-center">
+        <h1 className="text-3xl font-serif mb-3">{t.about.disabledTitle}</h1>
+        <p className="text-sm text-gray-500 mb-8">{t.about.disabledBody}</p>
+        <Link
+          href="/"
+          className="inline-block bg-brand-black text-white px-8 py-3 text-xs font-bold uppercase tracking-widest mx-auto"
+        >
+          {t.about.backHome}
+        </Link>
+      </div>
+    );
+  }
+
+  const title = pickLocalized(locale, settings.aboutTitle, settings.aboutTitleAr);
+  const content = pickLocalized(locale, settings.aboutContent, settings.aboutContentAr);
+  const paragraphs = content
+    .split(/\n{2,}|\r\n\r\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const hasText = Boolean(title || paragraphs.length > 0);
+  const hasImage = Boolean(settings.aboutImage && settings.aboutImage.trim());
+
   return (
-    <div className="container mx-auto px-4 md:px-8 py-16">
-      <div className="flex flex-col md:flex-row gap-12 items-center">
-        
-        {/* الجزء النصي */}
-        <div className="md:w-1/2">
-          <h1 className="text-4xl md:text-5xl font-serif mb-6">Our Story</h1>
-          <p className="text-gray-600 leading-relaxed mb-6">
-            Welcome to La Béllé, your ultimate destination for elegant and timeless women's fashion. 
-            Founded with a passion for style and quality, we believe that every woman deserves to feel 
-            confident and beautiful in what she wears.
-          </p>
-          <p className="text-gray-600 leading-relaxed mb-6">
-            We carefully curate our collections to bring you the latest trends alongside classic pieces 
-            that never go out of style. From chic dresses to everyday essentials, our pieces are designed 
-            to empower you to express your unique personality.
-          </p>
-          <p className="text-gray-600 leading-relaxed">
-            At La Béllé, fashion is more than just clothing—it's a form of self-expression. 
-            Thank you for choosing us to be a part of your style journey.
-          </p>
-        </div>
+    <div className="container mx-auto px-4 md:px-8 py-16 min-h-[65vh]">
+      <div
+        className={`flex flex-col ${
+          hasText && hasImage ? "md:flex-row gap-12 items-center" : "max-w-3xl mx-auto"
+        }`}
+      >
+        {hasText && (
+          <div className={hasImage ? "md:w-1/2" : "w-full"}>
+            {title && <h1 className="text-4xl md:text-5xl font-serif mb-6">{title}</h1>}
+            <div className="space-y-5">
+              {paragraphs.map((p, idx) => (
+                <p key={idx} className="text-gray-600 leading-relaxed whitespace-pre-line">
+                  {p}
+                </p>
+              ))}
+            </div>
+          </div>
+        )}
 
-        {/* الجزء الخاص بالصورة */}
-        <div className="md:w-1/2 relative h-[500px] w-full bg-brand-beige-light">
-          <img 
-            src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1000&auto=format&fit=crop" 
-            alt="About La Belle" 
-            className="w-full h-full object-cover"
-          />
-        </div>
-
+        {hasImage && (
+          <div
+            className={`${
+              hasText ? "md:w-1/2" : "w-full"
+            } relative h-[460px] md:h-[540px] w-full bg-brand-beige-light rounded-xl overflow-hidden shadow-sm`}
+          >
+            <SmartImage
+              src={settings.aboutImage}
+              alt={title || settings.brandName}
+              focalPoint={settings.aboutImagePosition || "center"}
+              fitMode="cover"
+              containerClassName="w-full h-full"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

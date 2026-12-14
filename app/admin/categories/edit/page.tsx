@@ -4,6 +4,16 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import ImageUploader from "@/app/components/ImageUploader";
 
+type CategoryDto = {
+  id: string;
+  name?: string;
+  nameAr?: string | null;
+  description?: string | null;
+  descriptionAr?: string | null;
+  image?: string | null;
+  imagePosition?: "top" | "center" | "bottom" | null;
+};
+
 function EditCategoryForm() {
   const router = useRouter();
   const id = useSearchParams().get("id");
@@ -11,18 +21,24 @@ function EditCategoryForm() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
+  const [nameAr, setNameAr] = useState("");
   const [description, setDescription] = useState("");
+  const [descriptionAr, setDescriptionAr] = useState("");
   const [image, setImage] = useState("");
+  const [imagePosition, setImagePosition] = useState<"top" | "center" | "bottom">("center");
 
   useEffect(() => {
     fetch("/api/admin/categories")
       .then((res) => (res.ok ? res.json() : []))
-      .then((list: any[]) => {
+      .then((list: CategoryDto[]) => {
         const c = list.find((x) => x.id === id);
         if (c) {
           setName(c.name || "");
+          setNameAr(c.nameAr || "");
           setDescription(c.description || "");
+          setDescriptionAr(c.descriptionAr || "");
           setImage(c.image || "");
+          setImagePosition(c.imagePosition || "center");
         }
       })
       .catch(() => {})
@@ -36,7 +52,7 @@ function EditCategoryForm() {
       const res = await fetch("/api/admin/categories", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, name, description, image }),
+        body: JSON.stringify({ id, name, nameAr, description, descriptionAr, image, imagePosition }),
       });
       if (res.ok) {
         router.push("/admin/categories");
@@ -54,37 +70,69 @@ function EditCategoryForm() {
   if (!id) return <div className="p-8 text-center">No category selected.</div>;
 
   return (
-    <div className="p-4 md:p-8 max-w-md mx-auto">
+    <div className="p-4 md:p-8 max-w-xl mx-auto">
       <h1 className="text-2xl font-serif mb-6">Edit Category</h1>
-      <form onSubmit={handleSubmit} className="bg-white p-6 rounded-lg shadow-sm space-y-4">
-        <div>
-          <label className="block text-sm font-medium mb-1">Category Name</label>
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full border p-2 rounded"
-          />
-          <p className="text-xs text-gray-400 mt-1">Changing the name also changes it for all products in this category.</p>
+      <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Category Name (EN) *</label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full border p-2.5 rounded-lg text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Category Name (AR)</label>
+            <input
+              type="text"
+              dir="rtl"
+              value={nameAr}
+              onChange={(e) => setNameAr(e.target.value)}
+              className="w-full border p-2.5 rounded-lg text-sm"
+            />
+          </div>
         </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">Short description (shown on the home page)</label>
-          <input
-            type="text"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="w-full border p-2 rounded"
-          />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Short Description (EN)</label>
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full border p-2.5 rounded-lg text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Short Description (AR)</label>
+            <input
+              type="text"
+              dir="rtl"
+              value={descriptionAr}
+              onChange={(e) => setDescriptionAr(e.target.value)}
+              className="w-full border p-2.5 rounded-lg text-sm"
+            />
+          </div>
         </div>
+
         <div>
           <label className="block text-sm font-medium mb-1">Image</label>
-          <ImageUploader value={image} onChange={setImage} />
+          <ImageUploader
+            value={image}
+            onChange={setImage}
+            preset="category"
+            focalPoint={imagePosition}
+            onFocalPointChange={setImagePosition}
+          />
         </div>
+
         <button
           type="submit"
           disabled={saving}
-          className="w-full bg-black text-white py-3 rounded font-semibold hover:bg-gray-800 disabled:opacity-60"
+          className="w-full bg-black text-white py-3 rounded-lg font-semibold hover:bg-gray-800 disabled:opacity-60"
         >
           {saving ? "Saving..." : "Save Category"}
         </button>

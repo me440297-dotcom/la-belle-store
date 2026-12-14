@@ -1,43 +1,83 @@
 import Link from "next/link";
-import { getSettings } from "@/app/lib/settings";
+import { DEFAULT_HERO_IMAGE, getServerDictionary, getSettings } from "@/app/lib/settings";
+import { getServerLocale } from "@/app/lib/locale-server";
+import { pickLocalized } from "@/app/lib/i18n";
+import SmartImage from "@/app/components/SmartImage";
 
-const DEFAULT_IMAGE =
-  "https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=2070&auto=format&fit=crop";
-
-// Server component: كل النصوص والصورة بتتقرا من إعدادات الأدمن
 export default async function Hero() {
-  const s = await getSettings();
+  const [s, locale] = await Promise.all([getSettings(), getServerLocale()]);
+  const t = getServerDictionary(locale, s);
+  const isRtl = locale === "ar";
+
+  const heroTag = pickLocalized(locale, s.heroTag, s.heroTagAr);
+  const heroTitle = pickLocalized(locale, s.heroTitle, s.heroTitleAr);
+  const heroSubtitle = pickLocalized(locale, s.heroSubtitle, s.heroSubtitleAr);
+  const heroDescription = pickLocalized(locale, s.heroDescription, s.heroDescriptionAr);
+  const heroButtonText = pickLocalized(locale, s.heroButtonText, s.heroButtonTextAr) || t.home.shopNow;
 
   return (
-    <section className="relative w-full h-[65vh] md:h-[85vh] flex items-center overflow-hidden">
+    <section className="relative w-full min-h-[60vh] sm:min-h-[72vh] md:min-h-[85vh] flex items-center overflow-hidden bg-brand-ivory">
       <div className="absolute inset-0 z-0">
-        <img
-          src={s.heroImage || DEFAULT_IMAGE}
-          alt={s.heroTitle}
-          className="w-full h-full object-cover object-center"
+        <SmartImage
+          src={s.heroImage || DEFAULT_HERO_IMAGE}
+          alt={heroTitle}
+          focalPoint={s.heroImagePosition || "center"}
+          fitMode="cover"
+          fallbackSrc={DEFAULT_HERO_IMAGE}
+          loading="eager"
+          containerClassName="w-full h-full"
         />
-        {/* تدرّج أبيض علشان النص يتقري بوضوح على الموبايل */}
-        <div className="absolute inset-0 bg-gradient-to-r from-white/70 via-white/30 to-transparent md:from-white/40"></div>
+        <div
+          className={`absolute inset-0 ${
+            isRtl
+              ? "bg-gradient-to-l from-white/90 via-white/55 to-white/15 md:from-white/75 md:via-white/25 md:to-transparent"
+              : "bg-gradient-to-r from-white/90 via-white/55 to-white/15 md:from-white/75 md:via-white/25 md:to-transparent"
+          }`}
+        />
       </div>
 
-      <div className="container mx-auto px-4 md:px-8 relative z-10 w-full mt-10 md:mt-0">
+      <div className="container mx-auto px-4 md:px-10 relative z-10 w-full py-12 sm:py-16">
         <div className="max-w-xl">
-          {s.heroTag && (
-            <p className="text-xs md:text-sm tracking-[0.3em] font-semibold uppercase text-black mb-2">{s.heroTag}</p>
+          {heroTag && (
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/85 backdrop-blur-md border border-brand-gold/40 mb-4 sm:mb-5">
+              <span className="w-1.5 h-1.5 rounded-full bg-brand-gold" />
+              <p className="text-[11px] md:text-xs tracking-[0.25em] font-semibold uppercase text-brand-black">
+                {heroTag}
+              </p>
+            </div>
           )}
 
-          <h1 className="text-4xl md:text-6xl font-serif text-black mb-2 leading-tight">{s.heroTitle}</h1>
+          <h1 className="text-3xl sm:text-5xl md:text-7xl font-serif text-brand-black mb-2.5 sm:mb-3 leading-[1.08]">
+            {heroTitle}
+          </h1>
 
-          <h2 className="text-3xl md:text-5xl font-script text-black mb-4">{s.heroSubtitle}</h2>
+          {heroSubtitle && (
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-script text-brand-black/90 mb-4">
+              {heroSubtitle}
+            </h2>
+          )}
 
-          {s.heroDescription && <p className="text-sm md:text-base text-black mb-6">{s.heroDescription}</p>}
+          {heroDescription && (
+            <p className="text-sm md:text-base text-gray-800 max-w-md mb-8 leading-relaxed">
+              {heroDescription}
+            </p>
+          )}
 
-          <Link
-            href="/shop"
-            className="inline-block bg-black text-white px-8 py-4 text-xs font-bold tracking-widest uppercase hover:bg-gray-800 transition-colors duration-300"
-          >
-            {s.heroButtonText} →
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/shop"
+              className="inline-flex items-center gap-2 bg-brand-black text-white px-8 py-4 text-xs font-bold tracking-[0.2em] uppercase hover:bg-gray-800 transition-all shadow-lg"
+            >
+              <span>{heroButtonText}</span>
+              <span>{isRtl ? "←" : "→"}</span>
+            </Link>
+            <Link
+              href="/shop?sort=newest"
+              className="inline-flex items-center gap-2 bg-white/85 backdrop-blur-md text-brand-black border border-black/15 px-6 py-4 text-xs font-bold tracking-[0.18em] uppercase hover:bg-white transition-all"
+            >
+              {t.home.newArrivals}
+            </Link>
+          </div>
         </div>
       </div>
     </section>
