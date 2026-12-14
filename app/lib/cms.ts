@@ -82,6 +82,9 @@ export const CMS_FIELD_REGISTRY: CmsFieldDef[] = [
   { key: "home.techBannerBody", section: "Fashion-Tech Banner", label: "Tech Banner Description" },
   { key: "home.techTryConcierge", section: "Fashion-Tech Banner", label: "Tech Banner Primary Button" },
   { key: "home.techExploreShop", section: "Fashion-Tech Banner", label: "Tech Banner Secondary Button" },
+  { key: "home.lookbookTag", section: "Dressing Room", label: "Dressing Room Tag" },
+  { key: "home.lookbookTitle", section: "Dressing Room", label: "Dressing Room Title" },
+  { key: "home.lookbookSubtitle", section: "Dressing Room", label: "Dressing Room Subtitle" },
 
   // Product Page & Fit Finder
   { key: "product.addToBag", section: "Product Page", label: "Add to Basket Button" },
