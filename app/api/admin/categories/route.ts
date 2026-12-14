@@ -22,7 +22,8 @@ export async function GET() {
       orderBy: { name: "asc" },
     });
     return NextResponse.json(categories);
-  } catch {
+  } catch (error) {
+    console.error("Admin categories GET error:", error);
     return NextResponse.json({ error: "Failed to fetch categories" }, { status: 500 });
   }
 }
@@ -33,18 +34,28 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const name = String(body.name ?? "").trim();
+    const rawEn = String(body.name ?? "").trim();
+    const rawAr = String(body.nameAr ?? "").trim();
+    const name = rawEn || rawAr;
+
     if (!name) {
-      return NextResponse.json({ error: "Name is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Please enter a category name (English or Arabic)" },
+        { status: 400 }
+      );
     }
-    const exists = await prisma.category.findFirst({ where: { name } });
+
+    const exists = await prisma.category.findFirst({
+      where: { name: { equals: name, mode: "insensitive" } },
+    });
     if (exists) {
       return NextResponse.json({ error: "Category already exists" }, { status: 409 });
     }
+
     const category = await prisma.category.create({
       data: {
         name,
-        nameAr: clean(body.nameAr),
+        nameAr: rawAr || null,
         description: clean(body.description),
         descriptionAr: clean(body.descriptionAr),
         image: clean(body.image),
@@ -52,7 +63,8 @@ export async function POST(req: Request) {
       },
     });
     return NextResponse.json(category, { status: 201 });
-  } catch {
+  } catch (error) {
+    console.error("Admin categories POST error:", error);
     return NextResponse.json({ error: "Failed to create category" }, { status: 500 });
   }
 }
@@ -64,14 +76,21 @@ export async function PUT(req: Request) {
   try {
     const body = await req.json();
     const id = String(body.id ?? "");
-    const name = String(body.name ?? "").trim();
+    const rawEn = String(body.name ?? "").trim();
+    const rawAr = String(body.nameAr ?? "").trim();
+    const name = rawEn || rawAr;
+
     if (!id || !name) {
-      return NextResponse.json({ error: "ID and name are required" }, { status: 400 });
+      return NextResponse.json({ error: "ID and category name are required" }, { status: 400 });
     }
-    const clash = await prisma.category.findFirst({ where: { name, NOT: { id } } });
+
+    const clash = await prisma.category.findFirst({
+      where: { name: { equals: name, mode: "insensitive" }, NOT: { id } },
+    });
     if (clash) {
       return NextResponse.json({ error: "Another category already has this name" }, { status: 409 });
     }
+
     const category = await prisma.category.update({
       where: { id },
       data: {
@@ -84,7 +103,8 @@ export async function PUT(req: Request) {
       },
     });
     return NextResponse.json(category);
-  } catch {
+  } catch (error) {
+    console.error("Admin categories PUT error:", error);
     return NextResponse.json({ error: "Failed to update category" }, { status: 500 });
   }
 }
@@ -107,7 +127,8 @@ export async function DELETE(req: Request) {
     }
     await prisma.category.delete({ where: { id } });
     return NextResponse.json({ message: "Category deleted" });
-  } catch {
+  } catch (error) {
+    console.error("Admin categories DELETE error:", error);
     return NextResponse.json({ error: "Failed to delete category" }, { status: 500 });
   }
 }

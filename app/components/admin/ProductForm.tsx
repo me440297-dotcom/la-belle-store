@@ -181,7 +181,7 @@ export default function ProductForm({ mode, productId, initial }: Props) {
       alert("Please add at least one product image.");
       return;
     }
-    if (!categoryName.trim()) {
+    if (!categoryName.trim() && !categoryNameAr.trim()) {
       alert("Please select or enter a category.");
       return;
     }
@@ -213,7 +213,7 @@ export default function ProductForm({ mode, productId, initial }: Props) {
         featured,
         price: parseFloat(price),
         oldPrice: oldPrice ? parseFloat(oldPrice) : null,
-        categoryName: categoryName.trim(),
+        categoryName: categoryName.trim() || categoryNameAr.trim(),
         categoryNameAr: categoryNameAr.trim() || null,
         images: cleanImages,
         variants,
@@ -426,7 +426,6 @@ export default function ProductForm({ mode, productId, initial }: Props) {
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
-                  required
                   value={categoryName}
                   onChange={(e) => setCategoryName(e.target.value)}
                   placeholder="Category (EN)"
