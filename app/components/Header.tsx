@@ -125,7 +125,7 @@ export default function Header() {
 
           <Link
             href="/login"
-            className="hidden md:flex items-center gap-1.5 p-1 text-xs font-medium text-brand-black hover:text-gray-500 transition"
+            className="flex items-center gap-1.5 p-1 text-xs font-medium text-brand-black hover:text-gray-500 transition"
             aria-label={t.nav.account}
             title={session?.user?.name || t.nav.account}
           >
