@@ -57,6 +57,18 @@ export type PublicSettings = {
   marqueeEnabled: boolean;
   fitFinderEnabled: boolean;
   cmsOverrides: string | null;
+  atelierShowcaseEnabled: boolean;
+  atelierTag: string;
+  atelierTagAr: string;
+  atelierTitle: string;
+  atelierTitleAr: string;
+  atelierDesc: string;
+  atelierDescAr: string;
+  atelierButtonText: string;
+  atelierButtonTextAr: string;
+  atelierImage: string | null;
+  atelierImagePosition: string;
+  atelierPillarsJson: string | null;
 };
 
 export const DEFAULT_ABOUT_EN = `Welcome to our boutique, your destination for refined, timeless women's fashion. Founded with a deep devotion to craftsmanship and silhouette, we believe every woman deserves pieces that move effortlessly with her confidence.
@@ -126,6 +138,18 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   marqueeEnabled: true,
   fitFinderEnabled: true,
   cmsOverrides: null,
+  atelierShowcaseEnabled: true,
+  atelierTag: "Digital Couture Studio",
+  atelierTagAr: "استوديو الأزياء الرقمي",
+  atelierTitle: "Where Artisanal Tailoring Meets Intelligent Precision",
+  atelierTitleAr: "حيث تلتقي الخياطة الراقية بالذكاء الرقمي",
+  atelierDesc: "Every silhouette is crafted from noble natural fabrics and calibrated through our intelligent sizing architecture for an effortless couture fit.",
+  atelierDescAr: "كل قطعة مصممة من أرقى الخامات الطبيعية ومُعايرة عبر منظومة المقاسات الذكية لتمنحك إطلالة متقنة بكل ثقة.",
+  atelierButtonText: "Explore Collection",
+  atelierButtonTextAr: "استكشفي التشكيلة",
+  atelierImage: DEFAULT_WELCOME_IMAGE,
+  atelierImagePosition: "center",
+  atelierPillarsJson: null,
 };
 
 export function getBrandName(settings: Pick<PublicSettings, "brandName" | "brandNameAr">, locale: Locale): string {
@@ -199,6 +223,18 @@ export async function getSettings(): Promise<PublicSettings> {
       marqueeEnabled: s.marqueeEnabled,
       fitFinderEnabled: s.fitFinderEnabled,
       cmsOverrides: s.cmsOverrides,
+      atelierShowcaseEnabled: s.atelierShowcaseEnabled,
+      atelierTag: s.atelierTag || DEFAULT_SETTINGS.atelierTag,
+      atelierTagAr: s.atelierTagAr || DEFAULT_SETTINGS.atelierTagAr,
+      atelierTitle: s.atelierTitle || DEFAULT_SETTINGS.atelierTitle,
+      atelierTitleAr: s.atelierTitleAr || DEFAULT_SETTINGS.atelierTitleAr,
+      atelierDesc: s.atelierDesc || DEFAULT_SETTINGS.atelierDesc,
+      atelierDescAr: s.atelierDescAr || DEFAULT_SETTINGS.atelierDescAr,
+      atelierButtonText: s.atelierButtonText || DEFAULT_SETTINGS.atelierButtonText,
+      atelierButtonTextAr: s.atelierButtonTextAr || DEFAULT_SETTINGS.atelierButtonTextAr,
+      atelierImage: s.atelierImage || DEFAULT_WELCOME_IMAGE,
+      atelierImagePosition: s.atelierImagePosition || "center",
+      atelierPillarsJson: s.atelierPillarsJson,
     };
   } catch {
     return DEFAULT_SETTINGS;

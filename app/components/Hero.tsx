@@ -24,7 +24,7 @@ export default async function Hero() {
           focalPoint={s.heroImagePosition || "center"}
           fitMode="cover"
           fallbackSrc={DEFAULT_HERO_IMAGE}
-          loading="eager"
+          priority
           containerClassName="w-full h-full"
         />
         <div

@@ -205,6 +205,18 @@ model SiteSettings {
   marqueeEnabled         Boolean @default(true)
   fitFinderEnabled       Boolean @default(true)
   cmsOverrides           String? @db.Text
+  atelierShowcaseEnabled Boolean @default(true)
+  atelierTag             String  @default("Digital Couture Studio")
+  atelierTagAr           String  @default("استوديو الأزياء الرقمي")
+  atelierTitle           String  @default("Where Artisanal Tailoring Meets Intelligent Precision")
+  atelierTitleAr         String  @default("حيث تلتقي الخياطة الراقية بالذكاء الرقمي")
+  atelierDesc            String  @default("Every silhouette is crafted from noble natural fabrics and calibrated through our intelligent sizing architecture for an effortless couture fit.")
+  atelierDescAr          String  @default("كل قطعة مصممة من أرقى الخامات الطبيعية ومُعايرة عبر منظومة المقاسات الذكية لتمنحك إطلالة متقنة بكل ثقة.")
+  atelierButtonText      String  @default("Explore Collection")
+  atelierButtonTextAr    String  @default("استكشفي التشكيلة")
+  atelierImage           String?
+  atelierImagePosition   String  @default("center")
+  atelierPillarsJson     String? @db.Text
 }
 
 model Review {

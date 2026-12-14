@@ -120,6 +120,18 @@ export async function PUT(req: Request) {
       marqueeEnabled: typeof body.marqueeEnabled === "boolean" ? body.marqueeEnabled : true,
       fitFinderEnabled: typeof body.fitFinderEnabled === "boolean" ? body.fitFinderEnabled : true,
       cmsOverrides: cleanNullable(body.cmsOverrides),
+      atelierShowcaseEnabled: typeof body.atelierShowcaseEnabled === "boolean" ? body.atelierShowcaseEnabled : true,
+      atelierTag: String(body.atelierTag ?? "").trim() || DEFAULT_SETTINGS.atelierTag,
+      atelierTagAr: String(body.atelierTagAr ?? "").trim() || DEFAULT_SETTINGS.atelierTagAr,
+      atelierTitle: String(body.atelierTitle ?? "").trim() || DEFAULT_SETTINGS.atelierTitle,
+      atelierTitleAr: String(body.atelierTitleAr ?? "").trim() || DEFAULT_SETTINGS.atelierTitleAr,
+      atelierDesc: String(body.atelierDesc ?? "").trim() || DEFAULT_SETTINGS.atelierDesc,
+      atelierDescAr: String(body.atelierDescAr ?? "").trim() || DEFAULT_SETTINGS.atelierDescAr,
+      atelierButtonText: String(body.atelierButtonText ?? "").trim() || DEFAULT_SETTINGS.atelierButtonText,
+      atelierButtonTextAr: String(body.atelierButtonTextAr ?? "").trim() || DEFAULT_SETTINGS.atelierButtonTextAr,
+      atelierImage: cleanNullable(body.atelierImage),
+      atelierImagePosition: cleanPos(body.atelierImagePosition),
+      atelierPillarsJson: cleanNullable(body.atelierPillarsJson),
     };
 
     const existing = await prisma.siteSettings.findFirst();

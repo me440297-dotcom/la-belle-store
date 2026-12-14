@@ -1,6 +1,6 @@
 import TopBar from "../components/TopBar";
 import Hero from "../components/Hero";
-import WelcomeBanner from "../components/WelcomeBanner";
+import AtelierRunwayShowcase from "../components/AtelierRunwayShowcase";
 import LuxuryTechBanner from "../components/LuxuryTechBanner";
 import ShopTheLook, { LookbookCategory } from "../components/ShopTheLook";
 import Link from "next/link";
@@ -152,8 +152,8 @@ export default async function Home() {
         </section>
       )}
 
-      <div className="mt-14">
-        <WelcomeBanner />
+      <div className="mt-8">
+        <AtelierRunwayShowcase settings={settings} />
       </div>
 
       <section className="container mx-auto px-4 md:px-8 py-16">

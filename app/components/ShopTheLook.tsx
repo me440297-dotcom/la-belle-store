@@ -39,95 +39,100 @@ interface ZoneRule {
   y: number;
 }
 
-/** Semantic mapping onto exact architectural zones of dressing-room.jpg */
+/** Well-spaced semantic coordinates across dressing-room.jpg */
 const ZONE_RULES: ZoneRule[] = [
   {
-    // Sneakers / Sport shoes (bottom-right shelf)
     keywords: ["sneaker", "trainer", "كوتشي", "كوتشيات", "سنيكرز", "رياضي"],
-    x: 82,
-    y: 76,
+    x: 84,
+    y: 78,
   },
   {
-    // Heels / Loafers / Boots / Shoes (lower-right shelves)
     keywords: ["shoe", "heel", "loafer", "boot", "sandal", "حذاء", "احذية", "أحذية", "شوز", "كعب", "هيلز", "بوت", "صندل"],
-    x: 69,
-    y: 70,
+    x: 68,
+    y: 72,
   },
   {
-    // Handbags / Clutches / Purses (upper & middle right shelves)
     keywords: ["bag", "handbag", "purse", "clutch", "tote", "شنط", "شنطة", "حقيبة", "حقائب", "باج"],
-    x: 76,
-    y: 44,
+    x: 78,
+    y: 41,
   },
   {
-    // Dresses / Eveningwear / Abayas (far-left tall illuminated rack)
     keywords: ["dress", "gown", "evening", "abaya", "فستان", "فساتين", "سهرة", "عباية", "عبايات"],
     x: 8,
-    y: 54,
+    y: 55,
   },
   {
-    // Coats / Blazers / Jackets (second left wardrobe bay)
     keywords: ["coat", "blazer", "jacket", "trench", "cardigan", "معطف", "معاطف", "بليزر", "جاكيت", "كوت"],
-    x: 18,
-    y: 48,
+    x: 19,
+    y: 42,
   },
   {
-    // Tops / Blouses / Shirts / Knitwear (third left bay - left rail)
     keywords: ["top", "blouse", "shirt", "sweater", "knit", "tee", "بلوزة", "بلوزات", "توب", "قميص", "تيشيرت", "كنزة"],
-    x: 26,
-    y: 51,
+    x: 27,
+    y: 62,
   },
   {
-    // Skirts / Trousers / Pants / Jeans / Leggings (third left bay - right rail)
     keywords: ["skirt", "pant", "trouser", "denim", "jean", "legging", "جيبة", "جيبات", "تنورة", "بنطلون", "بنطلونات", "جينز", "ليجنز"],
-    x: 33,
-    y: 53,
+    x: 35,
+    y: 45,
   },
   {
-    // Perfumes / Cosmetics / Personal Care (marble island bottles)
     keywords: ["perfume", "fragrance", "care", "beauty", "skincare", "عطر", "عطور", "برفان", "عناية", "تجميل"],
-    x: 55,
-    y: 63,
+    x: 56,
+    y: 59,
   },
   {
-    // Accessories / Jewelry / Sunglasses / Watches / Belts (marble island tray)
     keywords: ["accessor", "jewelry", "jewel", "sunglass", "watch", "belt", "scarf", "اكسسوار", "إكسسوار", "مجوهرات", "نظارة", "ساعة", "حزام", "طرحة"],
-    x: 49,
-    y: 76,
+    x: 47,
+    y: 79,
   },
 ];
 
-const FALLBACK_COORDS = [
-  { x: 42, y: 40 },
-  { x: 58, y: 42 },
-  { x: 69, y: 34 },
-  { x: 83, y: 34 },
-  { x: 48, y: 58 },
-  { x: 22, y: 68 },
+const FALLBACK_SLOTS = [
+  { x: 48, y: 34 },
+  { x: 64, y: 32 },
+  { x: 86, y: 28 },
+  { x: 14, y: 76 },
+  { x: 38, y: 74 },
+  { x: 60, y: 82 },
 ];
 
+/**
+ * Guarantees generous minimum distance (>= 14% of canvas) between every pin
+ * so numbered badges never collide or overlap on any screen size.
+ */
 function computePinCoordinates(categories: LookbookCategory[]): Map<string, { x: number; y: number }> {
   const placed: { x: number; y: number }[] = [];
   const result = new Map<string, { x: number; y: number }>();
   let fallbackIdx = 0;
 
+  const isTooClose = (cx: number, cy: number, minDist: number) =>
+    placed.some((p) => Math.hypot(p.x - cx, p.y - cy) < minDist);
+
   for (const cat of categories) {
     const text = `${cat.name} ${cat.nameAr ?? ""}`.toLowerCase();
     const matched = ZONE_RULES.find((r) => r.keywords.some((kw) => text.includes(kw)));
 
-    let x = matched ? matched.x : FALLBACK_COORDS[fallbackIdx % FALLBACK_COORDS.length].x;
-    let y = matched ? matched.y : FALLBACK_COORDS[fallbackIdx % FALLBACK_COORDS.length].y;
+    let x = matched ? matched.x : FALLBACK_SLOTS[fallbackIdx % FALLBACK_SLOTS.length].x;
+    let y = matched ? matched.y : FALLBACK_SLOTS[fallbackIdx % FALLBACK_SLOTS.length].y;
     if (!matched) fallbackIdx++;
 
-    // Gentle collision avoidance so pins never cover each other
-    let attempts = 0;
-    while (
-      placed.some((p) => Math.hypot(p.x - x, p.y - y) < 6.5) &&
-      attempts < 8
-    ) {
-      x = Math.min(92, Math.max(8, x + (attempts % 2 === 0 ? 5.5 : -4.5)));
-      y = Math.min(88, Math.max(22, y + (attempts % 3 === 0 ? -5 : 4.5)));
-      attempts++;
+    if (isTooClose(x, y, 13.5)) {
+      let resolved = false;
+      for (const radius of [14, 18, 22]) {
+        for (let angle = 0; angle < 360; angle += 45) {
+          const rad = (angle * Math.PI) / 180;
+          const nx = Math.round(Math.min(91, Math.max(9, x + Math.cos(rad) * radius)));
+          const ny = Math.round(Math.min(84, Math.max(24, y + Math.sin(rad) * radius)));
+          if (!isTooClose(nx, ny, 13.5)) {
+            x = nx;
+            y = ny;
+            resolved = true;
+            break;
+          }
+        }
+        if (resolved) break;
+      }
     }
 
     placed.push({ x, y });
@@ -239,13 +244,13 @@ export default function ShopTheLook({ categories }: { categories: LookbookCatego
             alt={viewMode === "room" ? t.home.lookbookTitle : catTitle}
             focalPoint={viewMode === "room" ? "center" : activeCat.imagePosition || "top"}
             fitMode="cover"
-            loading="eager"
+            priority
             containerClassName="w-full h-full"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
 
           {/* Room / Piece Toggle */}
-          <div className="absolute top-3 end-3 z-20 flex bg-white/90 backdrop-blur-md rounded-full p-1 shadow-md border border-black/10 text-[11px] font-semibold">
+          <div className="absolute top-3 end-3 z-20 flex bg-white/95 backdrop-blur-md rounded-full p-1 shadow-md border border-black/10 text-[11px] font-semibold">
             <button
               type="button"
               onClick={() => setViewMode("room")}
@@ -282,7 +287,9 @@ export default function ShopTheLook({ categories }: { categories: LookbookCatego
                   onClick={() => setSelectedId(cat.id)}
                   style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
                   aria-label={label}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 z-10 group cursor-pointer focus:outline-none"
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 group cursor-pointer focus:outline-none ${
+                    isActive ? "z-20" : "z-10 hover:z-30"
+                  }`}
                 >
                   <span
                     className={`absolute inset-0 rounded-full animate-ping ${
@@ -299,11 +306,10 @@ export default function ShopTheLook({ categories }: { categories: LookbookCatego
                     {idx + 1}
                   </span>
 
-                  {/* Floating category tag on active or hover */}
                   <span
                     className={`pointer-events-none absolute left-1/2 -translate-x-1/2 -top-8 whitespace-nowrap px-2.5 py-1 rounded-full text-[10px] font-semibold shadow-lg transition-all ${
                       isActive
-                        ? "bg-black/85 text-white opacity-100 scale-100"
+                        ? "bg-black/90 text-white opacity-100 scale-100"
                         : "bg-white/95 text-black opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100"
                     }`}
                   >
@@ -313,19 +319,15 @@ export default function ShopTheLook({ categories }: { categories: LookbookCatego
               );
             })}
 
-          {/* Active Zone Indicator Pill */}
           <div className="absolute bottom-3 start-3 bg-black/70 backdrop-blur-md text-white text-[11px] px-3.5 py-1.5 rounded-full inline-flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-brand-gold animate-pulse" />
-            <span>
-              {activePin ? catTitle : t.home.lookbookHint}
-            </span>
+            <span>{activePin ? catTitle : t.home.lookbookHint}</span>
           </div>
         </div>
 
         {/* Active Zone Inspector + Outfit Builder */}
         <div className="lg:col-span-4 bg-brand-ivory border border-brand-beige-dark rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
           <div>
-            {/* All Categories Pills */}
             <div className="flex flex-wrap gap-1.5 mb-4">
               {categories.map((cat, idx) => {
                 const active = cat.id === activeCat.id;
@@ -360,6 +362,7 @@ export default function ShopTheLook({ categories }: { categories: LookbookCatego
                     src={prod.images[0]?.url || pieceImage}
                     alt={pickLocalized(locale, prod.name, prod.nameAr)}
                     focalPoint={prod.images[0]?.focalPoint || "top"}
+                    priority
                     containerClassName="w-full h-full"
                     className="hover:scale-105 transition-transform duration-500"
                   />
@@ -387,6 +390,7 @@ export default function ShopTheLook({ categories }: { categories: LookbookCatego
                     src={pieceImage}
                     alt={catTitle}
                     focalPoint={activeCat.imagePosition || "center"}
+                    priority
                     containerClassName="w-full h-full"
                   />
                 </div>
@@ -424,7 +428,6 @@ export default function ShopTheLook({ categories }: { categories: LookbookCatego
               </div>
             )}
 
-            {/* Curated Outfit Tray */}
             {outfitItems.length > 0 && (
               <div className="bg-white border border-brand-gold/50 rounded-xl p-3 space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold">

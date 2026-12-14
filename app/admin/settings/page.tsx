@@ -16,6 +16,7 @@ import {
   DEFAULT_HERO_IMAGE,
   DEFAULT_WELCOME_IMAGE,
 } from "@/app/lib/settings";
+import { AtelierPillar, DEFAULT_ATELIER_PILLARS, parseAtelierPillars } from "@/app/lib/atelier";
 
 type SettingsForm = {
   brandName: string;
@@ -40,14 +41,17 @@ type SettingsForm = {
   heroButtonTextAr: string;
   heroImage: string;
   heroImagePosition: "top" | "center" | "bottom";
-  welcomeTitle: string;
-  welcomeTitleAr: string;
-  welcomeSubtitle: string;
-  welcomeSubtitleAr: string;
-  welcomeButtonText: string;
-  welcomeButtonTextAr: string;
-  welcomeImage: string;
-  welcomeImagePosition: "top" | "center" | "bottom";
+  atelierShowcaseEnabled: boolean;
+  atelierTag: string;
+  atelierTagAr: string;
+  atelierTitle: string;
+  atelierTitleAr: string;
+  atelierDesc: string;
+  atelierDescAr: string;
+  atelierButtonText: string;
+  atelierButtonTextAr: string;
+  atelierImage: string;
+  atelierImagePosition: "top" | "center" | "bottom";
   aboutEnabled: boolean;
   aboutTitle: string;
   aboutTitleAr: string;
@@ -95,14 +99,17 @@ const EMPTY: SettingsForm = {
   heroButtonTextAr: "",
   heroImage: "",
   heroImagePosition: "center",
-  welcomeTitle: "",
-  welcomeTitleAr: "",
-  welcomeSubtitle: "",
-  welcomeSubtitleAr: "",
-  welcomeButtonText: "",
-  welcomeButtonTextAr: "",
-  welcomeImage: "",
-  welcomeImagePosition: "center",
+  atelierShowcaseEnabled: true,
+  atelierTag: "",
+  atelierTagAr: "",
+  atelierTitle: "",
+  atelierTitleAr: "",
+  atelierDesc: "",
+  atelierDescAr: "",
+  atelierButtonText: "",
+  atelierButtonTextAr: "",
+  atelierImage: "",
+  atelierImagePosition: "center",
   aboutEnabled: true,
   aboutTitle: "",
   aboutTitleAr: "",
@@ -166,18 +173,22 @@ export default function AdminSettingsPage() {
   const [savedNotice, setSavedNotice] = useState(false);
   const [settings, setSettings] = useState<SettingsForm>(EMPTY);
 
-  // Occasion keyword inputs (comma separated)
+  const [atelierPillars, setAtelierPillars] = useState<AtelierPillar[]>(DEFAULT_ATELIER_PILLARS);
+
   const [occEvening, setOccEvening] = useState(DEFAULT_CONCIERGE_OCCASIONS.evening.join(", "));
   const [occWork, setOccWork] = useState(DEFAULT_CONCIERGE_OCCASIONS.work.join(", "));
   const [occCasual, setOccCasual] = useState(DEFAULT_CONCIERGE_OCCASIONS.casual.join(", "));
 
-  // CMS full-site text overrides
   const [cms, setCms] = useState<CmsOverridesPayload>({ en: {}, ar: {} });
   const [cmsFilter, setCmsFilter] = useState("All");
   const [cmsSearch, setCmsSearch] = useState("");
 
   const set = <K extends keyof SettingsForm>(key: K) => (v: SettingsForm[K]) =>
     setSettings((s) => ({ ...s, [key]: v }));
+
+  const updatePillar = (idx: number, patch: Partial<AtelierPillar>) => {
+    setAtelierPillars((prev) => prev.map((p, i) => (i === idx ? { ...p, ...patch } : p)));
+  };
 
   useEffect(() => {
     fetch("/api/admin/settings")
@@ -190,7 +201,8 @@ export default function AdminSettingsPage() {
             k === "conciergeEnabled" ||
             k === "techBannerEnabled" ||
             k === "marqueeEnabled" ||
-            k === "fitFinderEnabled"
+            k === "fitFinderEnabled" ||
+            k === "atelierShowcaseEnabled"
           ) {
             next[k] = typeof data[k] === "boolean" ? data[k] : EMPTY[k];
           } else if (
@@ -200,13 +212,19 @@ export default function AdminSettingsPage() {
             k === "conciergeFeaturedBoost"
           ) {
             next[k] = Number.isFinite(Number(data[k])) ? Number(data[k]) : EMPTY[k];
-          } else if (k === "heroImagePosition" || k === "welcomeImagePosition" || k === "aboutImagePosition") {
+          } else if (
+            k === "heroImagePosition" ||
+            k === "atelierImagePosition" ||
+            k === "aboutImagePosition"
+          ) {
             next[k] = data[k] === "top" || data[k] === "bottom" ? data[k] : "center";
           } else {
             (next[k] as string) = data[k] ?? "";
           }
         });
         setSettings(next);
+
+        setAtelierPillars(parseAtelierPillars(data.atelierPillarsJson));
 
         const parsedOcc = parseOccasionsConfig(data.conciergeOccasionsJson);
         setOccEvening(parsedOcc.evening.join(", "));
@@ -286,6 +304,7 @@ export default function AdminSettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...settings,
+          atelierPillarsJson: JSON.stringify(atelierPillars),
           conciergeOccasionsJson: occasionsJson,
           cmsOverrides: cmsJson,
         }),
@@ -311,9 +330,9 @@ export default function AdminSettingsPage() {
     <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-6 pb-20">
       <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
-          <h1 className="text-3xl font-serif">Brand, AI Stylist &amp; Full Site CMS</h1>
+          <h1 className="text-3xl font-serif">Brand, Digital Studio &amp; Full Site CMS</h1>
           <p className="text-xs text-gray-500 mt-1">
-            Control literally every image, section, AI Stylist rule, and every single text across the website.
+            Control every image, Digital Couture Studio pillar, AI Stylist rule, and every text across the store.
           </p>
         </div>
         <button
@@ -340,7 +359,7 @@ export default function AdminSettingsPage() {
             tab === "brand" ? "bg-black text-white" : "bg-white border border-gray-200 text-gray-700 hover:border-black"
           }`}
         >
-          <Sliders className="w-3.5 h-3.5" /> Brand, Images &amp; About
+          <Sliders className="w-3.5 h-3.5" /> Brand, Digital Studio &amp; About
         </button>
         <button
           type="button"
@@ -417,32 +436,127 @@ export default function AdminSettingsPage() {
             </div>
           </section>
 
-          {/* Body / Welcome Banner */}
+          {/* Digital Couture Studio (Replaces old WelcomeBanner) */}
           <section className="space-y-4 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-              <h2 className="text-lg font-serif font-semibold">Body Atelier Banner</h2>
-              <button
-                type="button"
-                onClick={() => set("welcomeImage")(DEFAULT_WELCOME_IMAGE)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold border border-gray-200 px-3 py-1.5 rounded-lg hover:border-black"
-              >
-                <ImageIcon className="w-3.5 h-3.5" /> Use Built-in Luxury Atelier Photo
-              </button>
+              <div>
+                <h2 className="text-lg font-serif font-semibold">Digital Couture &amp; Craftsmanship Studio</h2>
+                <p className="text-xs text-gray-500">
+                  Interactive luxury showcase with live precision meters &amp; 3 selectable innovation pillars.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => set("atelierImage")(DEFAULT_WELCOME_IMAGE)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold border border-gray-200 px-3 py-1.5 rounded-full hover:border-black"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" /> Default Photo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => set("atelierShowcaseEnabled")(!settings.atelierShowcaseEnabled)}
+                  className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border ${
+                    settings.atelierShowcaseEnabled
+                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                      : "bg-gray-100 text-gray-600 border-gray-200"
+                  }`}
+                >
+                  {settings.atelierShowcaseEnabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                  {settings.atelierShowcaseEnabled ? "Visible" : "Hidden"}
+                </button>
+              </div>
             </div>
+
             <ImageUploader
-              value={settings.welcomeImage}
-              onChange={set("welcomeImage")}
+              value={settings.atelierImage}
+              onChange={set("atelierImage")}
               preset="banner"
-              focalPoint={settings.welcomeImagePosition}
-              onFocalPointChange={set("welcomeImagePosition")}
+              focalPoint={settings.atelierImagePosition}
+              onFocalPointChange={set("atelierImagePosition")}
             />
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Field label="Title (EN)" value={settings.welcomeTitle} onChange={set("welcomeTitle")} />
-              <Field label="Title (AR)" dir="rtl" value={settings.welcomeTitleAr} onChange={set("welcomeTitleAr")} />
-              <Field label="Subtitle (EN)" value={settings.welcomeSubtitle} onChange={set("welcomeSubtitle")} />
-              <Field label="Subtitle (AR)" dir="rtl" value={settings.welcomeSubtitleAr} onChange={set("welcomeSubtitleAr")} />
-              <Field label="Button Text (EN)" value={settings.welcomeButtonText} onChange={set("welcomeButtonText")} />
-              <Field label="Button Text (AR)" dir="rtl" value={settings.welcomeButtonTextAr} onChange={set("welcomeButtonTextAr")} />
+              <Field label="Studio Tag (EN)" value={settings.atelierTag} onChange={set("atelierTag")} />
+              <Field label="Studio Tag (AR)" dir="rtl" value={settings.atelierTagAr} onChange={set("atelierTagAr")} />
+              <Field label="Studio Headline (EN)" value={settings.atelierTitle} onChange={set("atelierTitle")} />
+              <Field label="Studio Headline (AR)" dir="rtl" value={settings.atelierTitleAr} onChange={set("atelierTitleAr")} />
+              <Field label="Studio Description (EN)" value={settings.atelierDesc} onChange={set("atelierDesc")} />
+              <Field label="Studio Description (AR)" dir="rtl" value={settings.atelierDescAr} onChange={set("atelierDescAr")} />
+              <Field label="Primary Button (EN)" value={settings.atelierButtonText} onChange={set("atelierButtonText")} />
+              <Field label="Primary Button (AR)" dir="rtl" value={settings.atelierButtonTextAr} onChange={set("atelierButtonTextAr")} />
+            </div>
+
+            {/* 3 Editable Pillars */}
+            <div className="space-y-3 pt-3 border-t">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-600">
+                3 Interactive Studio Pillars
+              </p>
+              {atelierPillars.map((pillar, idx) => (
+                <div key={idx} className="border border-gray-100 rounded-xl p-4 bg-gray-50 space-y-3">
+                  <div className="flex items-center justify-between text-xs font-semibold text-gray-700">
+                    <span>Pillar 0{idx + 1}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-gray-500">Meter %:</span>
+                      <input
+                        type="number"
+                        min={50}
+                        max={100}
+                        value={pillar.score}
+                        onChange={(e) => updatePillar(idx, { score: Number(e.target.value) || 95 })}
+                        className="w-16 border border-gray-200 bg-white rounded px-2 py-1 text-center"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      value={pillar.titleEn}
+                      onChange={(e) => updatePillar(idx, { titleEn: e.target.value })}
+                      placeholder="Title (EN)"
+                      className="border border-gray-200 bg-white p-2 rounded-lg text-xs"
+                    />
+                    <input
+                      type="text"
+                      dir="rtl"
+                      value={pillar.titleAr}
+                      onChange={(e) => updatePillar(idx, { titleAr: e.target.value })}
+                      placeholder="العنوان (AR)"
+                      className="border border-gray-200 bg-white p-2 rounded-lg text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={pillar.metricEn}
+                      onChange={(e) => updatePillar(idx, { metricEn: e.target.value })}
+                      placeholder="Metric Badge (EN)"
+                      className="border border-gray-200 bg-white p-2 rounded-lg text-xs"
+                    />
+                    <input
+                      type="text"
+                      dir="rtl"
+                      value={pillar.metricAr}
+                      onChange={(e) => updatePillar(idx, { metricAr: e.target.value })}
+                      placeholder="المؤشر (AR)"
+                      className="border border-gray-200 bg-white p-2 rounded-lg text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={pillar.descEn}
+                      onChange={(e) => updatePillar(idx, { descEn: e.target.value })}
+                      placeholder="Description (EN)"
+                      className="border border-gray-200 bg-white p-2 rounded-lg text-xs"
+                    />
+                    <input
+                      type="text"
+                      dir="rtl"
+                      value={pillar.descAr}
+                      onChange={(e) => updatePillar(idx, { descAr: e.target.value })}
+                      placeholder="الوصف (AR)"
+                      className="border border-gray-200 bg-white p-2 rounded-lg text-xs"
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           </section>
 
@@ -555,7 +669,6 @@ export default function AdminSettingsPage() {
 
       {tab === "stylist" && (
         <div className="space-y-6">
-          {/* Feature Toggles */}
           <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
             <h2 className="text-lg font-serif font-semibold border-b pb-3">Storefront Smart Features Visibility</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
@@ -564,6 +677,7 @@ export default function AdminSettingsPage() {
                 { key: "fitFinderEnabled" as const, label: "Product Smart Fit Finder (حاسبة الطول والوزن)" },
                 { key: "techBannerEnabled" as const, label: "Homepage Fashion-Tech Atelier Banner" },
                 { key: "marqueeEnabled" as const, label: "Homepage Moving Luxury Ticker" },
+                { key: "atelierShowcaseEnabled" as const, label: "Digital Couture & Innovation Studio" },
               ].map((item) => (
                 <label
                   key={item.key}
@@ -581,7 +695,6 @@ export default function AdminSettingsPage() {
             </div>
           </section>
 
-          {/* AI Stylist Copy & Parameters */}
           <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
             <h2 className="text-lg font-serif font-semibold border-b pb-3">AI Stylist (مستشارة الأناقة) Texts &amp; Settings</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -641,12 +754,8 @@ export default function AdminSettingsPage() {
             </div>
           </section>
 
-          {/* Occasion Matching Keywords */}
           <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
             <h2 className="text-lg font-serif font-semibold border-b pb-3">AI Stylist Occasion Matching Keywords</h2>
-            <p className="text-xs text-gray-500">
-              When a shopper picks an occasion in AI Stylist, products whose name, description, or category contain these words are ranked highest (comma separated, EN &amp; AR).
-            </p>
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-gray-600 mb-1">Evening &amp; Gala Keywords</label>
@@ -686,7 +795,7 @@ export default function AdminSettingsPage() {
             <div>
               <h2 className="text-lg font-serif font-semibold">Complete Website Text Editor (CMS)</h2>
               <p className="text-xs text-gray-500">
-                Override any button, heading, label, or footer text across the entire store in English and Arabic. Leave blank to use the built-in default.
+                Override any button, heading, label, or footer text across the entire store in English and Arabic.
               </p>
             </div>
             <button
