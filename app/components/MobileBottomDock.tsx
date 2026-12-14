@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ShoppingBag, Search, Sparkles, Grid } from "lucide-react";
+import { Home, ShoppingBag, Search, Sparkles, Info, Grid } from "lucide-react";
 import { useLanguage } from "@/app/components/LanguageProvider";
 import { useCartStore } from "@/app/store/useCartStore";
 import { useSettings } from "@/app/hooks/useSettings";
@@ -34,15 +34,27 @@ export default function MobileBottomDock() {
         <span>{t.nav.home}</span>
       </Link>
 
-      <Link
-        href="/shop"
-        className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium ${
-          pathname === "/shop" ? "text-black font-bold" : "text-gray-500"
-        }`}
-      >
-        <Grid className="w-5 h-5" />
-        <span>{t.nav.shop}</span>
-      </Link>
+      {settings.aboutEnabled ? (
+        <Link
+          href="/about"
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium ${
+            pathname === "/about" ? "text-black font-bold" : "text-gray-500"
+          }`}
+        >
+          <Info className="w-5 h-5" />
+          <span>{t.nav.about}</span>
+        </Link>
+      ) : (
+        <Link
+          href="/shop"
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium ${
+            pathname === "/shop" ? "text-black font-bold" : "text-gray-500"
+          }`}
+        >
+          <Grid className="w-5 h-5" />
+          <span>{t.nav.shop}</span>
+        </Link>
+      )}
 
       {settings.conciergeEnabled && (
         <button

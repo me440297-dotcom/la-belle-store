@@ -2,7 +2,7 @@ import TopBar from "../components/TopBar";
 import Hero from "../components/Hero";
 import WelcomeBanner from "../components/WelcomeBanner";
 import LuxuryTechBanner from "../components/LuxuryTechBanner";
-import ShopTheLook from "../components/ShopTheLook";
+import ShopTheLook, { LookbookCategory } from "../components/ShopTheLook";
 import Link from "next/link";
 import { prisma } from "@/app/lib/prisma";
 import ProductCard from "../components/ProductCard";
@@ -67,7 +67,34 @@ export default async function Home() {
     })
     .catch(() => []);
 
-  const dbCategories = await prisma.category.findMany({ orderBy: { createdAt: "asc" } }).catch(() => []);
+  const dbCategories = await prisma.category
+    .findMany({
+      orderBy: { createdAt: "asc" },
+      include: {
+        _count: { select: { products: true } },
+        products: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          include: {
+            images: { orderBy: { position: "asc" } },
+            variants: { select: { color: true, size: true, stock: true } },
+          },
+        },
+      },
+    })
+    .catch(() => []);
+
+  const lookbookCategories: LookbookCategory[] = dbCategories.map((c) => ({
+    id: c.id,
+    name: c.name,
+    nameAr: c.nameAr,
+    description: c.description,
+    descriptionAr: c.descriptionAr,
+    image: c.image,
+    imagePosition: c.imagePosition,
+    productCount: c._count.products,
+    featuredProduct: c.products[0] ?? null,
+  }));
 
   const cards = dbCategories.length
     ? dbCategories.map((c, idx) => {
@@ -101,7 +128,7 @@ export default async function Home() {
       <TopBar />
       <Hero />
       <LuxuryTechBanner />
-      <ShopTheLook products={latest} />
+      <ShopTheLook categories={lookbookCategories} />
 
       {latest.length > 0 && (
         <section className="container mx-auto px-4 md:px-8 pt-14">
