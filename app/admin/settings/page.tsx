@@ -675,7 +675,7 @@ export default function AdminSettingsPage() {
               {[
                 { key: "conciergeEnabled" as const, label: "AI Personal Stylist Floating Widget (مستشارة الأناقة)" },
                 { key: "fitFinderEnabled" as const, label: "Product Smart Fit Finder (حاسبة الطول والوزن)" },
-                { key: "techBannerEnabled" as const, label: "Homepage Fashion-Tech Atelier Banner" },
+                { key: "techBannerEnabled" as const, label: "Live Ambience Runway (إضاءة النهار والسهرة التفاعلية)" },
                 { key: "marqueeEnabled" as const, label: "Homepage Moving Luxury Ticker" },
                 { key: "atelierShowcaseEnabled" as const, label: "Digital Couture & Innovation Studio" },
               ].map((item) => (

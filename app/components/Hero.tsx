@@ -26,18 +26,20 @@ export default async function Hero() {
           fallbackSrc={DEFAULT_HERO_IMAGE}
           priority
           containerClassName="w-full h-full"
+          className={isRtl ? "-scale-x-100" : ""}
         />
+        {/* Light subtle edge wash only behind the text side so the model remains 100% crisp */}
         <div
           className={`absolute inset-0 ${
             isRtl
-              ? "bg-gradient-to-l from-white/90 via-white/55 to-white/15 md:from-white/75 md:via-white/25 md:to-transparent"
-              : "bg-gradient-to-r from-white/90 via-white/55 to-white/15 md:from-white/75 md:via-white/25 md:to-transparent"
+              ? "bg-gradient-to-l from-white/80 via-white/25 to-transparent md:from-white/65 md:via-transparent"
+              : "bg-gradient-to-r from-white/80 via-white/25 to-transparent md:from-white/65 md:via-transparent"
           }`}
         />
       </div>
 
       <div className="container mx-auto px-4 md:px-10 relative z-10 w-full py-12 sm:py-16">
-        <div className="max-w-xl">
+        <div className="max-w-lg">
           {heroTag && (
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/85 backdrop-blur-md border border-brand-gold/40 mb-4 sm:mb-5">
               <span className="w-1.5 h-1.5 rounded-full bg-brand-gold" />

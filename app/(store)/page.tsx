@@ -127,7 +127,7 @@ export default async function Home() {
     <>
       <TopBar />
       <Hero />
-      <LuxuryTechBanner />
+      <LuxuryTechBanner products={latest} />
       <ShopTheLook categories={lookbookCategories} />
 
       {latest.length > 0 && (
